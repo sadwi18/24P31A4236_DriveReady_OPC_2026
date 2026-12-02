@@ -1,29 +1,49 @@
-# Day 4 — Tools, Structured Output & Google Sheets (ShopSphere)
-
-## Overview
-This folder contains the Day 4 implementation for the **Drive Ready – AI Agents | One Person Company (OPC) Initiative** at Aditya University. It upgrades the **ShopSphere Online Store** assistant into a tool-using agent built with `create_agent`, adds Pydantic schema validation (`with_structured_output`), and logs confirmed customer orders directly to **Google Sheets** via `gspread`.
-
-## Files in This Folder
-- `task.py`: Complete Day 4 implementation including `@tool` functions, Pydantic `ShopSphereOrder` extraction, Google Sheets order logging, docstring break-test, and agent trace inspection.
-- `README.md`: Documentation of setup, architecture, and Day 4 findings.
-
-## Setup & Execution
-1. Run in **Google Colab** with `GROQ_API_KEY` saved in **Colab Secrets**.
-2. Install dependencies (`langchain`, `langchain-groq`, `gspread`, `pydantic`) and authenticate your Google account when prompted by `auth.authenticate_user()`.
-3. Execute `task.py` (or run the cells sequentially) and verify new order rows in the **ShopSphere Orders** spreadsheet.
-
-## Key Tasks & Observations
-1. **ShopSphere `@tool` Definitions**
-   - Converted `get_product_price` and `check_stock` into LangChain `@tool` functions with clear snake_case names, type hints, docstrings, and helpful fallback messages for unknown items or invalid quantities.
-
-2. **Structured Output with Pydantic (`ShopSphereOrder`)**
-   - Defined `ShopSphereOrder` (`customer_name`, `product` via `Literal`, `qty >= 1`, `city`, `cod`) and verified `llm.with_structured_output(ShopSphereOrder)` across 5 messy customer messages.
-
-3. **Google Sheets Persistence (`log_order`)**
-   - Connected Colab to Google Sheets using `gspread` and built `log_order`, which validates fields with Pydantic before appending a clean row (`customer_name`, `product`, `qty`, `city`, `cod`, `total`) to `ShopSphere Orders`.
-
-4. **Docstring Break-Test (`tool1`)**
-   - Temporarily renamed `check_stock` to `tool1` with the vague docstring `"Does stuff."`, confirming how unclear tool names and descriptions degrade tool selection compared to explicit docstrings.
-
-5. **Agent Trace Analysis (`pretty_print()`)**
-   - Inspected `result["messages"]` to count model rounds and tool invocations, verifying that the agent asks for missing order details before calling `log_order`.
+# Day 4: Tool-Calling Agents, Pydantic Validation and Order Logging
+ 
+**Drive Ready – AI Agents | One Person Company (OPC) Initiative**
+**Department of Technical Training, Aditya University**
+ 
+## About
+ 
+Until Day 3, the assistant only replied with text. On Day 4 it can call Python functions, check the inputs with **Pydantic** and record entries in **Google Sheets**. The pattern is applied to a BOQ assistant for cement, steel and glass suppliers in BNI networks, in English and Telugu.
+ 
+## Tasks
+ 
+### 1. Custom tools
+ 
+Python functions are written with clear names, type hints and docstrings, then bound to the model. The model decides whether to call a tool or reply directly. The arguments passed and values returned are traced to check that the final reply matches what actually happened.
+ 
+### 2. Input validation
+ 
+Pydantic `BaseModel` schemas define the required fields, such as buyer name, material, quantity, unit and notes. Zero or negative quantities and missing values are rejected. If a detail is missing, the assistant asks for it instead of filling in a placeholder.
+ 
+### 3. Logging to Google Sheets
+ 
+Validated entries are added as rows using `gspread`. After test prompts, the sheet is checked to confirm that each value is in the correct column.
+ 
+## BOQ Assistant
+ 
+- **Tools:** look up material rates and calculate preliminary line and total amounts.
+- **Fields:** buyer name, material, quantity, unit, rate or estimate, and optional site or delivery notes in English or Telugu (`తెలుగు`).
+- **Logging:** each entry is saved as a draft, pending the owner's approval.
+- **Limits:** logging a draft does not dispatch an order or reserve stock. Both need the owner's sign-off.
+### Test cases
+ 
+1. A complete request with buyer name, material and quantity.
+2. A request missing the quantity or buyer name.
+3. A rate lookup or request covering several materials.
+4. A request in Telugu.
+5. An invalid, zero or negative quantity.
+## Tools Used
+ 
+- Python on Google Colab
+- LangChain tools, Pydantic and the Groq API
+- `gspread`, Google Sheets and Pandas
+- Google Colab Secrets and service account authentication
+## What This Day Covers
+ 
+- Writing tools the model can call
+- Validating inputs before acting on them
+- Recording entries in a spreadsheet
+- Keeping estimates as drafts until the owner confirms them
+ 
