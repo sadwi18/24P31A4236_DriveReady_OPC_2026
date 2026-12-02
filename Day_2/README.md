@@ -1,30 +1,57 @@
-# Day 2 — Structured Prompts, JSON Extraction, Decorators & Safe Chat Loop (ShopSphere)
+# Day 2: Prompt Experiments, JSON Output and Chatbot Memory
 
-## Overview
-This folder contains the Day 2 implementation for the **Drive Ready – AI Agents | One Person Company (OPC) Initiative** at Aditya University. It extends the **ShopSphere Online Store** e-commerce customer support assistant with structured prompt engineering, few-shot intent classification, JSON extraction, Python decorators with type hints, conversation history trimming, and API error handling.
+**Drive Ready – AI Agents | One Person Company (OPC) Initiative**
+**Department of Technical Training, Aditya University**
 
-## Files in This Folder
-- `day2_shopsphere.ipynb`: Google Colab notebook implementing Day 2 patterns using the Groq API (`openai/gpt-oss-20b`).
-- `README.md`: Documentation of setup, components, and implementation notes.
+## About
 
-## Setup & Execution
-1. Open `day2_shopsphere.ipynb` in Google Colab.
-2. Add your Groq API key in **Colab Secrets** under the name `GROQ_API_KEY` (no API keys are hardcoded in the notebook).
-3. Run all cells sequentially from top to bottom.
+Day 2 builds on the LLM basics from Day 1. It has four small experiments based on **Sweet Crumbs Home Bakery**, followed by their use in a BOQ assistant for cement, steel and glass suppliers in BNI networks, in English and Telugu.
 
-## Implemented Components & Key Observations
-1. **Structured System Prompt (`ROLE`, `FACTS`, `RULES`, `FORMAT`)**
-   - Organized the ShopSphere catalog (Wireless Earbuds: Rs. 1499, Smartwatch: Rs. 2499, Laptop Backpack: Rs. 999), 7-day return policy, 3–5 day shipping rules, payment methods, escalation guidelines, and response format limits.
+## Experiments
 
-2. **Few-Shot Intent Classification**
-   - Used labeled `user` / `assistant` examples to classify customer queries into `order_inquiry`, `return_request`, or `product_question`.
-   - Adjusted `max_tokens` (`200`) to ensure reasoning models finish internal reasoning before outputting the final label (`return_request`).
+### 1. System prompt with and without RULES
 
-3. **Structured JSON Extraction**
-   - Extracted order details (`product`, `qty`, `note`) from natural-language customer messages and safely stripped markdown formatting before parsing into a Python dictionary with `json.loads()`.
+Two system prompts are prepared for the bakery, identical except that one has a `RULES` block. Both are asked *"Can you deliver in 1 hour?"* The point is to see whether either version promises something the bakery has not confirmed.
 
-4. **Python Functions, Type Hints & Logging Decorator (`@log_call`)**
-   - Implemented type-annotated `get_item_price(item: str, qty: int = 1)` wrapped with a `@log_call` decorator to log function invocations and arguments cleanly.
+### 2. Few-shot classification
 
-5. **Safe Multi-Turn Chat Loop with History Trimming**
-   - Retained the system prompt while trimming older conversation turns (`MAX_TURNS = 4`) to control token growth, and wrapped API calls in `try / except` blocks (`RateLimitError`, `APIConnectionError`, and general exceptions).
+Customer messages are sorted into `ORDER`, `ENQUIRY` or `OTHER`. A few labelled examples are placed in the system prompt, and the classifier is then tested on five new messages, including unclear ones.
+
+### 3. JSON output and parsing
+
+The model is asked to return order details as JSON: customer name, item, quantity, date and eggless preference. The reply is read with `json.loads()` inside a `try/except` block, so that invalid JSON does not crash the program. `json.dumps()` is used to inspect the result.
+
+### 4. Limiting chat memory
+
+With `MAX_TURNS = 2`, only the latest turns are sent to the model. A name is mentioned early in the chat and asked for after a few more messages. This shows the trade-off: shorter history uses fewer tokens, but older details are lost.
+
+## BOQ Assistant
+
+The same ideas are applied to building material enquiries.
+
+- **Catalogue:** item name, category, unit and rate, stored as Python dictionaries.
+- **Estimates:** a helper function with a docstring calculates line and total amounts from quantity. The arithmetic is done in Python, not by the model.
+- **Languages:** English and Telugu (`తెలుగు`), with figures kept clear in both.
+- **Limits:** the assistant does not make up prices, stock, grades or delivery dates. Unlisted or unconfirmed details are referred to the supplier or owner.
+
+### Test cases
+
+1. Rate of a listed cement item, such as OPC 53.
+2. Rate of a listed steel item, such as 12mm TMT bar.
+3. Availability or specification of toughened glass.
+4. Cost estimate for a given quantity.
+5. An unlisted item or an unconfirmed price or stock detail.
+
+## Tools Used
+
+- Python on Google Colab
+- OpenAI Python SDK with the Groq API
+- Google Colab Secrets for API keys
+
+## What This Day Covers
+
+- Writing rules that keep replies within limits
+- Classifying messages using examples
+- Handling JSON replies safely
+- Understanding what a chat memory limit drops
+- Combining catalogue data and Python calculations in a BOQ prototype
